@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f3ff;--surface:#ffffff;--text:#1e1b3a;--muted:#6b6890;--accent:#5b3df5;--accent-text:#ffffff;--good:#0f9d6b;--bad:#d6423a;--line:#d9d5f5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14122b;--surface:#1f1c42;--text:#f1efff;--muted:#a9a5d6;--accent:#ffd84d;--accent-text:#1e1b3a;--good:#3ddc9a;--bad:#ff7a70;--line:#37337a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14122b;--surface:#1f1c42;--text:#f1efff;--muted:#a9a5d6;--accent:#ffd84d;--accent-text:#1e1b3a;--good:#3ddc9a;--bad:#ff7a70;--line:#37337a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Bricolage Grotesque",system-ui,-apple-system,sans-serif;font-weight:500;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:520px;padding:24px 18px 32px}
+h1{font-weight:800;font-size:2.6rem;line-height:1.05;margin:12px 0}
+p{color:var(--muted);line-height:1.5}
+.bar{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.95rem}
+.track{height:8px;background:var(--line);border-radius:99px;margin:10px 0 28px;overflow:hidden}
+.fill{height:100%;background:var(--accent);width:0;transition:width .3s}
+.q{font-weight:800;font-size:1.6rem;line-height:1.2;margin:0 0 20px}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:1.05rem;color:var(--text);background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--surface))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--surface))}
+.btn{font:inherit;font-weight:800;font-size:1.05rem;background:var(--accent);color:var(--accent-text);border:0;border-radius:14px;padding:14px 22px;cursor:pointer;margin-top:8px}
+.msg{min-height:1.5em;font-weight:800;margin:6px 0}
+.score{font-size:4rem;font-weight:800;line-height:1;margin:16px 0 4px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1>Quick Quiz</h1>
+    <p>Eight questions. Build a streak for bonus points.</p>
+    <button class="btn" id="go">Start quiz</button>
+  </section>
+
+  <section id="play" class="hide">
+    <div class="bar"><span id="count"></span><span id="pts"></span></div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <h2 class="q" id="q"></h2>
+    <div id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="btn hide" id="next">Next question</button>
+  </section>
+
+  <section id="end" class="hide">
+    <h1>Done!</h1>
+    <div class="score" id="final"></div>
+    <p id="sum"></p>
+    <button class="btn" id="again">Play again</button>
+  </section>
+</main>
+<script>
+var BANK=[
+["Which planet is closest to the Sun?",["Mercury","Venus","Mars","Earth"],0],
+["How many continents are there?",["Five","Six","Seven","Eight"],2],
+["What is the largest ocean?",["Atlantic","Indian","Arctic","Pacific"],3],
+["Which gas do plants absorb from the air?",["Oxygen","Carbon dioxide","Nitrogen","Helium"],1],
+["What is the capital of Japan?",["Kyoto","Osaka","Tokyo","Seoul"],2],
+["How many sides does a hexagon have?",["Five","Six","Seven","Eight"],1],
+["Which animal is the tallest?",["Elephant","Giraffe","Horse","Camel"],1],
+["What is 12 × 12?",["124","132","144","148"],2],
+["Which language has the most native speakers?",["English","Spanish","Hindi","Mandarin Chinese"],3],
+["What do bees make?",["Honey","Silk","Wax paper","Sap"],0]
+];
+var $=function(id){return document.getElementById(id)};
+var qs,i,score,streak,locked,N=8;
+function show(id){["start","play","end"].forEach(function(s){$(s).classList.toggle("hide",s!==id)})}
+function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=a[k];a[k]=a[j];a[j]=t}return a}
+function start(){qs=shuffle(BANK).slice(0,N);i=0;score=0;streak=0;show("play");render()}
+function render(){
+  var q=qs[i];locked=false;
+  $("count").textContent="Question "+(i+1)+" of "+N;
+  $("pts").textContent=score+" points";
+  $("fill").style.width=(i/N*100)+"%";
+  $("q").textContent=q[0];
+  $("msg").textContent="";
+  $("next").classList.add("hide");
+  var box=$("opts");box.innerHTML="";
+  shuffle(q[1].map(function(t,idx){return{t:t,ok:idx===q[2]}})).forEach(function(o){
+    var b=document.createElement("button");b.className="opt";b.textContent=o.t;
+    b.onclick=function(){pick(b,o.ok)};box.appendChild(b);
+  });
+}
+function pick(btn,ok){
+  if(locked)return;locked=true;
+  var all=document.querySelectorAll(".opt"),q=qs[i],right=q[1][q[2]];
+  all.forEach(function(b){if(b.textContent===right)b.classList.add("good")});
+  if(ok){streak++;var gain=10+(streak>1?(streak-1)*5:0);score+=gain;
+    $("msg").textContent="Correct! +"+gain+(streak>1?" ("+streak+" in a row)":"");}
+  else{streak=0;btn.classList.add("bad");$("msg").textContent="Not quite. The answer is "+right+".";}
+  $("pts").textContent=score+" points";
+  $("next").textContent=i===N-1?"See results":"Next question";
+  $("next").classList.remove("hide");
+  $("next").focus();
+}
+function next(){i++;if(i>=N){finish()}else{render()}}
+function finish(){
+  show("end");
+  $("final").textContent=score;
+  var best=0;try{best=parseInt(localStorage.getItem("quiz-best"),10)||0}catch(e){}
+  var isBest=score>best;
+  if(isBest){try{localStorage.setItem("quiz-best",String(score))}catch(e){}}
+  $("sum").textContent=isBest?"New best score!":"Your best is "+best+" points.";
+}
+$("go").onclick=start;$("next").onclick=next;$("again").onclick=start;
+</script>
+</body>
+</html>
